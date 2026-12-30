@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SmartCampus | Complaint Portal</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container">
+      <p class="eyebrow">SMARTCAMPUS</p>
+      <h1>Campus Complaint Portal</h1>
+      <p class="subtitle">Report a campus issue and follow its progress.</p>
+    </div>
+  </header>
+
+  <main class="container layout">
+    <section class="panel form-panel">
+      <h2>Submit a complaint</h2>
+      <p class="muted">Please provide clear information about the issue.</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="notice {{ category }}">{{ message }}</div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <form action="{{ url_for('add_complaint') }}" method="post">
+        <label for="student_name">Student name</label>
+        <input id="student_name" name="student_name" maxlength="80" required>
+
+        <label for="title">Complaint title</label>
+        <input id="title" name="title" maxlength="120" required>
+
+        <label for="category">Category</label>
+        <select id="category" name="category" required>
+          <option value="">Choose a category</option>
+          {% for category in categories %}
+            <option value="{{ category }}">{{ category }}</option>
+          {% endfor %}
+        </select>
+
+        <label for="description">Description</label>
+        <textarea id="description" name="description" rows="4" maxlength="1000" required></textarea>
+
+        <button type="submit">Submit complaint</button>
+      </form>
+    </section>
+
+    <section class="panel list-panel">
+      <div class="section-heading">
+        <div>
+          <h2>Submitted complaints</h2>
+          <p class="muted">{{ complaints|length }} complaint(s) recorded</p>
+        </div>
+      </div>
+
+      {% if complaints %}
+        <div class="complaint-list">
+          {% for complaint in complaints %}
+            <article class="complaint">
+              <div class="complaint-head">
+                <div>
+                  <span class="category">{{ complaint.category }}</span>
+                  <h3>{{ complaint.title }}</h3>
+                  <p class="meta">#{{ complaint.id }} · {{ complaint.student_name }} · {{ complaint.created_at }}</p>
+                </div>
+                <span class="status {{ complaint.status|lower|replace(' ', '-') }}">{{ complaint.status }}</span>
+              </div>
+              <p class="description">{{ complaint.description }}</p>
+              <div class="actions">
+                <form class="inline-form" action="{{ url_for('update_status', complaint_id=complaint.id) }}" method="post">
+                  <label class="sr-only" for="status-{{ complaint.id }}">Update status</label>
+                  <select id="status-{{ complaint.id }}" name="status">
+                    {% for status in statuses %}
+                      <option value="{{ status }}" {% if status == complaint.status %}selected{% endif %}>{{ status }}</option>
+                    {% endfor %}
+                  </select>
+                  <button class="secondary" type="submit">Update</button>
+                </form>
+                <form action="{{ url_for('delete_complaint', complaint_id=complaint.id) }}" method="post"
+                      onsubmit="return confirm('Delete this complaint?');">
+                  <button class="danger" type="submit">Delete</button>
+                </form>
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty">
+          <h3>No complaints yet</h3>
+          <p>Submit the first complaint using the form.</p>
+        </div>
+      {% endif %}
+    </section>
+  </main>
+  <footer class="container footer">SmartCampus practice project · Flask + SQLite + Docker</footer>
+</body>
+</html>
